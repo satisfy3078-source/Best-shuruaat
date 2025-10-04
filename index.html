@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Store Dashboard</title>
+    <style>
+        /* --- जेनेरिक स्टाइल --- */
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            background-color: #f4f4f4;
+            color: #333;
+            display: flex;
+        }
+        :root {
+            --primary-color: #000;
+            --secondary-color: #fff;
+            --accent-color: #5cb85c;
+        }
+        .hidden { display: none !important; }
+
+        /* --- साइडबार मेनू --- */
+        .sidebar {
+            width: 220px;
+            background-color: var(--primary-color);
+            color: var(--secondary-color);
+            height: 100vh;
+            padding-top: 20px;
+            position: fixed;
+        }
+        .sidebar h2 {
+            text-align: center;
+            color: var(--secondary-color);
+            margin-bottom: 30px;
+        }
+        .sidebar-menu a {
+            display: block;
+            color: var(--secondary-color);
+            padding: 15px 20px;
+            text-decoration: none;
+            transition: background-color 0.3s;
+        }
+        .sidebar-menu a:hover, .sidebar-menu a.active {
+            background-color: #333;
+        }
+
+        /* --- मुख्य कंटेंट एरिया --- */
+        .main-content {
+            margin-left: 220px;
+            padding: 20px;
+            width: calc(100% - 220px);
+        }
+        .page {
+            background: var(--secondary-color);
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .page h1 { margin-top: 0; }
+
+        /* --- फॉर्म और बटन स्टाइल --- */
+        input[type="text"], input[type="number"], input[type="url"], textarea, select {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 15px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        textarea { height: 120px; resize: vertical; }
+        button {
+            background-color: var(--primary-color);
+            color: var(--secondary-color);
+            border: none;
+            padding: 12px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+        button:hover { background-color: #333; }
+        .btn-delete { background-color: #d9534f; }
+        .btn-delete:hover { background-color: #c9302c; }
+
+        /* --- डैशबोर्ड विशिष्ट स्टाइल --- */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .stat-card {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid #eee;
+        }
+        .stat-card h3 { margin: 0 0 10px 0; }
+        .stat-card p { font-size: 24px; font-weight: bold; margin: 0; }
+        .store-link-box {
+            background: #eef;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+            word-wrap: break-word;
+        }
+
+        /* --- प्रोडक्ट लिस्ट स्टाइल --- */
+        .product-list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        .product-list-item:last-child { border-bottom: none; }
+        
+        /* --- एंट्री पॉपअप --- */
+        .entry-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 1000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .entry-box {
+            background: white;
+            padding: 40px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .entry-box input { text-align: center; font-size: 18px; }
+
+    </style>
+</head>
+<body>
+
+    <!-- स्टोर का नाम पूछने के लिए पॉपअप -->
+    <div id="entryOverlay" class="entry-overlay">
+        <div class="entry-box">
+            <h2>Enter Your Store Name</h2>
+            <input type="text" id="storeNameInput" placeholder="e.g., My Awesome Shop">
+            <button onclick="saveStoreName()">Create My Store</button>
+        </div>
+    </div>
+
+    <!-- साइडबार -->
+    <div id="sidebar" class="sidebar hidden">
+        <h2 id="sidebarStoreName">My Store</h2>
+        <div class="sidebar-menu">
+            <a href="#dashboard" class="nav-link active" onclick="showPage('dashboard')">Dashboard</a>
+            <a href="#addProduct" class="nav-link" onclick="showPage('addProduct')">Add Product</a>
+            <a href="#editProduct" class="nav-link" onclick="showPage('editProduct')">Edit Products</a>
+            <a href="#paymentGateway" class="nav-link" onclick="showPage('paymentGateway')">Payment Gateway</a>
+            <a href="#orderDetails" class="nav-link" onclick="showPage('orderDetails')">Order Details</a>
+            <a href="#settings" class="nav-link" onclick="showPage('settings')">Settings</a>
+        </div>
+    </div>
+
+    <!-- मुख्य कंटेंट -->
+    <div id="mainContent" class="main-content hidden">
+        
+        <!-- Dashboard Page -->
+        <div id="dashboard" class="page">
+            <h1>Dashboard</h1>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <h3>Today's Sale</h3>
+                    <p>₹0</p>
+                </div>
+                <div class="stat-card">
+                    <h3>Yesterday's Sale</h3>
+                    <p>₹0</p>
+                </div>
+                <div class="stat-card">
+                    <h3>Last 7 Days</h3>
+                    <p>₹0</p>
+                </div>
+                <div class="stat-card">
+                    <h3>Last 1 Month</h3>
+                    <p>₹0</p>
+                </div>
+            </div>
+            <h2>Your Store Link</h2>
+            <div class="store-link-box">
+                <p>This is your public store link. Share it with your customers:</p>
+                <strong id="publicStoreLink"></strong>
+            </div>
+        </div>
+
+        <!-- Add Product Page -->
+        <div id="addProduct" class="page hidden">
+            <h1>Add New Product</h1>
+            <input type="text" id="productTitle" placeholder="Product Title">
+            <textarea id="productImageUrls" placeholder="Enter up to 20 Image URLs, each on a new line"></textarea>
+            <input type="number" id="originalPrice" placeholder="Original Price (e.g., 999)">
+            <input type="number" id="discountPrice" placeholder="Discount Price (e.g., 499)">
+            <textarea id="productDescription" placeholder="Product Description"></textarea>
+            
+            <select id="paymentType" onchange="togglePaymentOptions()">
+                <option value="none">Select Payment Type</option>
+                <option value="link">Online Payment (Link)</option>
+                <option value="scanner">Scanner Payment (QR Code)</option>
+            </select>
+            
+            <div id="paymentLinkOption" class="hidden">
+                <input type="url" id="paymentLink" placeholder="Enter Payment Link">
+            </div>
+            <div id="paymentScannerOption" class="hidden">
+                <label for="scannerImage">Upload QR Code Image:</label>
+                <input type="file" id="scannerImage" accept="image/*">
+            </div>
+
+            <div>
+                <p>Available Sizes:</p>
+                <label><input type="checkbox" class="size-check" value="NB"> NB</label>
+                <label><input type="checkbox" class="size-check" value="S"> S</label>
+                <label><input type="checkbox" class="size-check" value="M"> M</label>
+                <label><input type="checkbox" class="size-check" value="L"> L</label>
+                <label><input type="checkbox" class="size-check" value="XL"> XL</label>
+                <label><input type="checkbox" class="size-check" value="XXL"> XXL</label>
+                <label><input type="checkbox" class="size-check" value="XXXL"> XXXL</label>
+            </div>
+            <br>
+            <button onclick="saveProduct()">Save Product</button>
+        </div>
+
+        <!-- Edit Product Page -->
+        <div id="editProduct" class="page hidden">
+            <h1>Edit Products</h1>
+            <div id="productListContainer">
+                <!-- Products will be listed here by JS -->
+            </div>
+        </div>
+
+        <!-- Payment Gateway Page -->
+        <div id="paymentGateway" class="page hidden">
+            <h1>Activate Payment Gateway</h1>
+            <input type="text" placeholder="Enter API Key">
+            <input type="text" placeholder="Enter API Secret Key">
+            <button onclick="alert('In a real app, this would securely activate your payment gateway.')">Activate</button>
+        </div>
+
+        <!-- Order Details Page -->
+        <div id="orderDetails" class="page hidden">
+            <h1>Order Details</h1>
+            <p>No orders yet. New orders from your store will appear here.</p>
+        </div>
+
+        <!-- Settings Page -->
+        <div id="settings" class="page hidden">
+            <h1>Store Settings</h1>
+            
+            <h3>Announcement Bar</h3>
+            <input type="text" placeholder="Announcement Text">
+            <input type="color" value="#000000">
+            <select>
+                <option>Left</option>
+                <option>Center</option>
+                <option>Right</option>
+            </select>
+
+            <h3>Header</h3>
+            <input type="text" placeholder="Header Text (e.g., Your Store Name)">
+            <input type="color" value="#FFFFFF">
+             <select>
+                <option>Left</option>
+                <option>Center</option>
+                <option>Right</option>
+            </select>
+
+            <h3>Banners (Image URLs)</h3>
+            <input type="url" placeholder="Banner 1 URL">
+            <input type="url" placeholder="Banner 2 URL">
+            <input type="url" placeholder="Banner 3 URL">
+            <input type="url" placeholder="Banner 4 URL">
+            <input type="url" placeholder="Banner 5 URL">
+
+            <h3>Footer & Contact Information</h3>
+            <input type="text" placeholder="Your Name/Business Name">
+            <textarea placeholder="Contact Information (Address, Phone, etc.)"></textarea>
+            
+            <h3>Policies</h3>
+            <input type="text" placeholder="Policy Title (e.g., Refund Policy)">
+            <textarea placeholder="Policy Description"></textarea>
+
+            <h3>Social Media Links</h3>
+            <input type="text" placeholder="Platform Name (e.g., Instagram)">
+            <input type="url" placeholder="Profile URL">
+
+            <br><br>
+            <button onclick="alert('Settings Saved!')">Save All Settings</button>
+        </div>
+
+    </div>
+
+
+    <script>
+        // --- ग्लोबल वेरिएबल्स और डेटा मैनेजमेंट ---
+        let db = {
+            storeName: null,
+            products: [],
+            settings: {},
+            orders: []
+        };
+
+        // --- पेज नेविगेशन ---
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(page => page.classList.add('hidden'));
+            document.getElementById(pageId).classList.remove('hidden');
+            
+            document.querySelectorAll('.nav-link').forEach(link => link.classList.remove('active'));
+            document.querySelector(`.nav-link[href="#${pageId}"]`).classList.add('active');
+            
+            // अगर एडिट पेज है तो प्रोडक्ट लिस्ट को रिफ्रेश करें
+            if (pageId === 'editProduct') {
+                renderProductList();
+            }
+        }
+        
+        // --- पेमेंट ऑप्शन टॉगल ---
+        function togglePaymentOptions() {
+            const paymentType = document.getElementById('paymentType').value;
+            document.getElementById('paymentLinkOption').classList.toggle('hidden', paymentType !== 'link');
+            document.getElementById('paymentScannerOption').classList.toggle('hidden', paymentType !== 'scanner');
+        }
+
+        // --- लोकल स्टोरेज से डेटा लोड और सेव करना ---
+        function loadData() {
+            const savedData = localStorage.getItem('myStoreDB');
+            if (savedData) {
+                db = JSON.parse(savedData);
+                return true;
+            }
+            return false;
+        }
+
+        function saveData() {
+            localStorage.setItem('myStoreDB', JSON.stringify(db));
+        }
+
+        // --- एप्लीकेशन की शुरुआत ---
+        window.onload = function() {
+            if (loadData() && db.storeName) {
+                document.getElementById('entryOverlay').classList.add('hidden');
+                initializeDashboard();
+            }
+        };
+
+        function saveStoreName() {
+            const storeName = document.getElementById('storeNameInput').value.trim();
+            if (storeName === '') {
+                alert('Please enter a store name.');
+                return;
+            }
+            db.storeName = storeName;
+            saveData();
+            document.getElementById('entryOverlay').classList.add('hidden');
+            initializeDashboard();
+        }
+
+        function initializeDashboard() {
+            document.getElementById('sidebar').classList.remove('hidden');
+            document.getElementById('mainContent').classList.remove('hidden');
+            document.getElementById('sidebarStoreName').innerText = db.storeName;
+            
+            // एक क्लीन यूआरएल-फ्रेंडली नाम बनाएं
+            const slug = db.storeName.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+            document.getElementById('publicStoreLink').innerText = `https://your-domain.com/store/${slug}`;
+            
+            showPage('dashboard');
+        }
+        
+        // --- प्रोडक्ट मैनेजमेंट ---
+        function saveProduct() {
+            const title = document.getElementById('productTitle').value;
+            const images = document.getElementById('productImageUrls').value.split('\n').filter(url => url.trim() !== '');
+            const originalPrice = document.getElementById('originalPrice').value;
+            const discountPrice = document.getElementById('discountPrice').value;
+            const description = document.getElementById('productDescription').value;
+
+            if (!title || !originalPrice || !discountPrice) {
+                alert('Please fill in Title, Original Price, and Discount Price.');
+                return;
+            }
+
+            const selectedSizes = [];
+            document.querySelectorAll('.size-check:checked').forEach(cb => selectedSizes.push(cb.value));
+
+            const newProduct = {
+                id: Date.now(), // यूनिक ID
+                title,
+                images,
+                originalPrice,
+                discountPrice,
+                description,
+                sizes: selectedSizes,
+                // पेमेंट डिटेल्स भी सेव कर सकते हैं
+            };
+            
+            db.products.push(newProduct);
+            saveData();
+            
+            alert('Product Saved Successfully!');
+            // फॉर्म को रीसेट करें
+            document.getElementById('addProduct').querySelector('input[type="text"]').value = '';
+            // ... बाकी फील्ड्स भी रीसेट कर सकते हैं
+            showPage('editProduct'); // एडिट पेज पर भेजें
+        }
+        
+        function renderProductList() {
+            const container = document.getElementById('productListContainer');
+            container.innerHTML = ''; // पहले की लिस्ट को साफ़ करें
+            if(db.products.length === 0){
+                container.innerHTML = '<p>No products added yet.</p>';
+                return;
+            }
+            db.products.forEach(product => {
+                const item = document.createElement('div');
+                item.className = 'product-list-item';
+                item.innerHTML = `
+                    <span>${product.title}</span>
+                    <div>
+                        <button onclick="editProduct(${product.id})">Edit</button>
+                        <button class="btn-delete" onclick="deleteProduct(${product.id})">Delete</button>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+        
+        function deleteProduct(productId) {
+            if (confirm('Are you sure you want to delete this product?')) {
+                db.products = db.products.filter(p => p.id !== productId);
+                saveData();
+                renderProductList(); // लिस्ट को रिफ्रेश करें
+            }
+        }
+
+        function editProduct(productId) {
+            // डेमो के लिए, यह अभी सिर्फ एक अलर्ट दिखाएगा।
+            // असल एप्लीकेशन में, आप एक फॉर्म खोलेंगे जिसमें इस प्रोडक्ट की जानकारी भरी होगी।
+            alert(`Editing product ID: ${productId}. (This is a demo feature)`);
+        }
+
+    </script>
+</body>
+</html>
